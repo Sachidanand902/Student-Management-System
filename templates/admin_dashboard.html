@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1 class="dashboard-title">Admin Dashboard</h1>
+                <div>
+                    <button class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#registerUserModal">
+                        <i class="fas fa-user-plus"></i> Register New User
+                    </button>
+                    <button class="btn btn-success" onclick="exportData()">
+                        <i class="fas fa-file-export"></i> Export Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="mb-0">Total Students</h6>
+                            <h3 class="mb-0">{{ student_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-success">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="mb-0">Total Teachers</h6>
+                            <h3 class="mb-0">{{ teacher_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-info">
+                            <i class="fas fa-user-friends"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="mb-0">Total Parents</h6>
+                            <h3 class="mb-0">{{ parent_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-warning">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="mb-0">Active Users</h6>
+                            <h3 class="mb-0">{{ active_users }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="card bg-dark text-light mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">User Management</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark text-light">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" class="form-control bg-dark text-light" id="searchInput" placeholder="Search users...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select bg-dark text-light" id="roleFilter">
+                        <option value="">All Roles</option>
+                        <option value="admin">Admin</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="student">Student</option>
+                        <option value="parent">Parent</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select bg-dark text-light" id="statusFilter">
+                        <option value="">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#registerUserModal">
+                        <i class="fas fa-user-plus"></i> Register New User
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-dark table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.name }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>
+                                <span class="badge {% if user.role == 'admin' %}bg-danger{% elif user.role == 'teacher' %}bg-primary{% elif user.role == 'student' %}bg-success{% else %}bg-info{% endif %}">
+                                    {{ user.role|title }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if user.status == 'active' %}bg-success{% else %}bg-warning{% endif %}">
+                                    {{ user.status|title }}
+                                </span>
+                            </td>
+                            <td>{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else 'Never' }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="editUser({{ user.id }})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-{% if user.status == 'active' %}warning{% else %}success{% endif %}" 
+                                            onclick="toggleStatus({{ user.id }}, '{{ user.status }}')">
+                                        <i class="fas fa-{% if user.status == 'active' %}ban{% else %}check{% endif %}"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-info" onclick="viewDetails({{ user.id }})">
+                                        <i class="fas fa-info-circle"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Register User Modal -->
+<div class="modal fade" id="registerUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header">
+                <h5 class="modal-title">Register New User</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="registerUserForm">
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-control bg-dark text-light" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control bg-dark text-light" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control bg-dark text-light" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <select class="form-select bg-dark text-light" required>
+                            <option value="">Select Role</option>
+                            <option value="admin">Admin</option>
+                            <option value="teacher">Teacher</option>
+                            <option value="student">Student</option>
+                            <option value="parent">Parent</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="registerUser()">Register</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit User</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editUserForm">
+                    <input type="hidden" id="editUserId">
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-control bg-dark text-light" id="editName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control bg-dark text-light" id="editEmail" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">New Password (leave blank to keep current)</label>
+                        <input type="password" class="form-control bg-dark text-light" id="editPassword">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <select class="form-select bg-dark text-light" id="editRole" required>
+                            <option value="admin">Admin</option>
+                            <option value="teacher">Teacher</option>
+                            <option value="student">Student</option>
+                            <option value="parent">Parent</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="updateUser()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Details Modal -->
+<div class="modal fade" id="userDetailsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header">
+                <h5 class="modal-title">User Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Name</label>
+                    <p class="form-control bg-dark text-light" id="detailName"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <p class="form-control bg-dark text-light" id="detailEmail"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Role</label>
+                    <p class="form-control bg-dark text-light" id="detailRole"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Status</label>
+                    <p class="form-control bg-dark text-light" id="detailStatus"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Last Login</label>
+                    <p class="form-control bg-dark text-light" id="detailLastLogin"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Created At</label>
+                    <p class="form-control bg-dark text-light" id="detailCreatedAt"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Search functionality
+document.getElementById('searchInput').addEventListener('input', function(e) {
+    const searchText = e.target.value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchText) ? '' : 'none';
+    });
+});
+
+// Role filter
+document.getElementById('roleFilter').addEventListener('change', function(e) {
+    const role = e.target.value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+        const rowRole = row.children[2].textContent.toLowerCase();
+        row.style.display = !role || rowRole.includes(role) ? '' : 'none';
+    });
+});
+
+// Status filter
+document.getElementById('statusFilter').addEventListener('change', function(e) {
+    const status = e.target.value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+        const rowStatus = row.children[3].textContent.toLowerCase();
+        row.style.display = !status || rowStatus.includes(status) ? '' : 'none';
+    });
+});
+
+// User management functions
+function editUser(userId) {
+    fetch(`/api/user/${userId}`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('editUserId').value = data.id;
+            document.getElementById('editName').value = data.name;
+            document.getElementById('editEmail').value = data.email;
+            document.getElementById('editRole').value = data.role;
+            new bootstrap.Modal(document.getElementById('editUserModal')).show();
+        });
+}
+
+function updateUser() {
+    const userId = document.getElementById('editUserId').value;
+    const formData = new FormData();
+    formData.append('name', document.getElementById('editName').value);
+    formData.append('email', document.getElementById('editEmail').value);
+    formData.append('role', document.getElementById('editRole').value);
+    
+    const password = document.getElementById('editPassword').value;
+    if (password) {
+        formData.append('password', password);
+    }
+    
+    fetch(`/api/user/${userId}`, {
+        method: 'PUT',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+function toggleStatus(userId, currentStatus) {
+    const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+    
+    fetch(`/api/user/${userId}/status`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+function viewDetails(userId) {
+    fetch(`/api/user/${userId}/details`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('detailName').textContent = data.name;
+            document.getElementById('detailEmail').textContent = data.email;
+            document.getElementById('detailRole').textContent = data.role;
+            document.getElementById('detailStatus').textContent = data.status;
+            document.getElementById('detailLastLogin').textContent = data.last_login || 'Never';
+            document.getElementById('detailCreatedAt').textContent = data.created_at;
+            new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
+        });
+}
+
+function registerUser() {
+    const formData = new FormData(document.getElementById('registerUserForm'));
+    
+    fetch('/api/user/register', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+function exportData() {
+    window.location.href = '/api/export-data';
+}
+</script>
+{% endblock %} 
